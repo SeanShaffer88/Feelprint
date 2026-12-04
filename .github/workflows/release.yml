@@ -1,0 +1,106 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-package:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Feelprint
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: Feelprint
+      - uses: actions/checkout@v4
+        with:
+          repository: SeanShaffer88/VideoToFrames
+          ref: 5e2f1ecbf1fe99a14a270c939dca3cb54d614d2f # v1.0.0
+          path: VideoToFrames
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install FFmpeg on disposable runner
+        run: |
+          choco install ffmpeg --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw 'FFmpeg installation failed' }
+          "FEELPRINT_FFMPEG=$((Get-Command ffmpeg.exe).Source)" >> $env:GITHUB_ENV
+      - name: Validate release version
+        env:
+          RELEASE_REF: ${{ github.ref }}
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid VERSION' }
+          if ($env:RELEASE_REF.StartsWith('refs/tags/') -and $env:RELEASE_REF -cne "refs/tags/v$version") { throw 'Tag must match VERSION' }
+      - name: Test controlled clips and JSON CLI
+        run: python test_feelprint.py
+      - name: Test browser workflow offscreen
+        run: |
+          npm ci --prefix .qa --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'npm ci failed' }
+          $server = Start-Process -FilePath (Get-Command python.exe).Source -ArgumentList 'feelprint.py serve --no-browser --port 18767' -WorkingDirectory $PWD -WindowStyle Hidden -PassThru
+          try {
+            $ready = $false
+            for ($i = 0; $i -lt 30; $i++) {
+              try { Invoke-WebRequest http://127.0.0.1:18767 -UseBasicParsing | Out-Null; $ready = $true; break } catch { Start-Sleep -Seconds 1 }
+            }
+            if (-not $ready) { throw 'Server did not start' }
+            node test_browser.cjs
+            if ($LASTEXITCODE -ne 0) { throw 'Browser checks failed' }
+          } finally { Stop-Process -Id $server.Id -ErrorAction SilentlyContinue }
+      - name: Package and verify extracted entry points
+        run: |
+          python scripts/package_release.py
+          if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
+          $zip = (Get-ChildItem dist/Feelprint-*-windows-source.zip).FullName
+          python scripts/verify_release.py $zip --project fixtures/controlled-project.json
+          if ($LASTEXITCODE -ne 0) { throw 'Archive verification failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: |
+            Feelprint/dist/*.zip
+            Feelprint/dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: verify-package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+          path: dist
+      - name: Publish verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo 'Release already exists; refusing to overwrite published assets.' >&2
+            exit 1
+          fi
+          gh release create "$RELEASE_TAG" dist/*.zip dist/SHA256SUMS.txt --verify-tag --title "Feelprint $RELEASE_TAG" --notes-file "release-notes/$RELEASE_TAG.md" --latest

@@ -3,3 +3,4 @@ fixtures/
 .qa/node_modules/
 __pycache__/
 *.pyc
+dist/

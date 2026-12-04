@@ -1,7 +1,8 @@
 # Changelog
 
-## 0.1 - December 4, 2026
+## 0.1.0
 
+- Added a tag-driven release workflow, versioned source ZIP, checksums and archive verification.
 - Added a local two-clip comparison workbench for one dash, jump or landing.
 - Added independent scale calibration, landmark marks and event alignment for each clip.
 - Added frame stepping, an aligned trajectory overlay, adjustable viewing speed and motion differences.

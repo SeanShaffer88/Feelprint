@@ -4,6 +4,10 @@ A local Windows tool for comparing one dash, jump or landing in two video clips.
 
 ![Feelprint comparing controlled motion clips](docs/images/feelprint.png)
 
+## Download
+
+Get the latest Windows source ZIP and SHA256 checksum from [Releases](https://github.com/SeanShaffer88/Feelprint/releases/latest). Extract it and follow the setup below. Python, FFmpeg and the sibling VideoToFrames dependency are required; the ZIP is not a standalone executable.
+
 ## Set up on Windows
 
 Requirements:
@@ -107,3 +111,18 @@ All copies, extracted PNGs and the working project stay in `Feelprint\data`. Cac
 ## License
 
 [MIT](LICENSE). VideoToFrames and FFmpeg are separate dependencies with their own licenses.
+
+
+## Release workflow
+
+`.github/workflows/release.yml` tests and packages every main-branch push. Pushing a version tag such as `v0.1.0` also publishes the verified Windows source ZIP and `SHA256SUMS.txt`. The tag must match `VERSION`, and `release-notes/<tag>.md` must exist. Existing releases are never overwritten automatically.
+
+Maintainers: update `VERSION`, the changelog and versioned release notes; commit and push main; wait for the Release workflow to pass; then create and push the matching tag. The package includes tracked source, licenses, docs and a `BUILD-INFO.json` manifest. Local footage, fixtures, caches and development node_modules are excluded.
+
+Local packaging, after committing changes:
+
+```powershell
+python test_feelprint.py
+python scripts/package_release.py
+python scripts/verify_release.py dist/Feelprint-0.1.0-windows-source.zip --project fixtures/controlled-project.json
+```
