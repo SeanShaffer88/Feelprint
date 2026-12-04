@@ -32,8 +32,10 @@ def main():
             z.extractall(temp)
             app = Path(temp)/'Feelprint'
             env = dict(os.environ, FEELPRINT_PYTHON=sys.executable)
-            command = ['cmd.exe', '/c', str(app/'FeelprintCLI.cmd'), 'compare', str(args.project.resolve())]
-            p = subprocess.run(command, cwd=app, env=env, capture_output=True, text=True, check=True)
+            command = ['cmd.exe', '/d', '/c', 'call', str(app/'FeelprintCLI.cmd'), 'compare', str(args.project.resolve())]
+            p = subprocess.run(command, cwd=app, env=env, capture_output=True, text=True)
+            if p.returncode:
+                raise RuntimeError(p.stdout + p.stderr)
             result = json.loads(p.stdout)
             assert result['ok'] and result['result']['schema'] == 'feelprint-report-v1'
             server = subprocess.Popen([sys.executable, str(app/'feelprint.py'), 'serve', '--no-browser', '--port', '0'], cwd=app, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
