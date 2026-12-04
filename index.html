@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><meta name="token" content="__TOKEN__" /><title>
+    Feelprint - motion comparison</title
+  ><link rel="stylesheet" href="/style.css" />
+  <header>
+    <div>
+      <span class="eyebrow">LOCAL MOTION WORKBENCH</span>
+      <h1>Feelprint</h1>
+      <p>One event. Two clips. See where the motion differs.</p>
+    </div>
+    <div class="actions">
+      <button id="demo">Open controlled demo</button>
+      <button id="restore">Restore saved work</button
+      ><button id="save">Save locally</button
+      ><button id="export">Export report JSON</button>
+    </div>
+  </header>
+  <main>
+    <section class="setup">
+      <label
+        >Event
+        <select id="event">
+          <option>dash</option>
+          <option>jump</option>
+          <option>landing</option>
+        </select></label
+      ><label>Shared unit <input id="unit" value="character-height" /></label>
+      <p>
+        Use the same landmark and unit in both clips. Start with a short,
+        fixed-camera event.
+      </p>
+    </section>
+    <div id="tracks"></div>
+    <section class="comparison">
+      <div class="bar">
+        <div>
+          <span class="eyebrow">EVENT-ALIGNED TRAJECTORIES</span>
+          <h2>Motion overlay</h2>
+        </div>
+        <button id="compare">Compare marks</button>
+      </div>
+      <canvas id="overlay" width="1000" height="320"></canvas>
+      <div class="scrub">
+        <button id="back">- frame</button
+        ><input id="aligned" type="range" min="0" max="0" value="0" /><button
+          id="forward"
+        >
+          + frame</button
+        ><button id="play">Play</button
+        ><label
+          >Viewing speed
+          <select id="speed">
+            <option value="0.25">--</option>
+            <option value="0.5">--</option>
+            <option value="1" selected>1-</option>
+          </select></label
+        >
+      </div>
+      <output id="alignedTime"
+        >Compare marks to enable aligned scrubbing.</output
+      >
+      <output id="position"></output>
+      <div id="metrics"></div>
+    </section>
+    <section class="notes">
+      <strong>Observable motion</strong> - Manual image landmarks, video
+      timestamps, scaled travel and marked spans.<br /><strong
+        >Unavailable from video</strong
+      >
+      - Inputs, latency, forces, collision rules and game physics. Camera motion
+      and perspective affect measurements. Lines between marks are estimates.
+      Video time is separate from viewing speed.
+    </section>
+    <p id="status" role="status">
+      Load reference and build clips to begin. Files stay on this computer.
+    </p>
+  </main>
+  <script src="/app.js"></script>
+</html>
