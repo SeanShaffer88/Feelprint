@@ -1,5 +1,14 @@
 # Feelprint
 
+Compare two clips of a game move to see how their motion differs.
+
+The release provides source, not a ready-to-run app. Follow the Windows setup steps to compare a jump, dash, or landing.
+
+[Downloads](https://github.com/SeanShaffer88/Feelprint/releases)
+
+<details>
+<summary>Full guide and reference</summary>
+
 A local Windows tool for comparing one dash, jump or landing in two video clips. Select a point on the character in each clip, mark its position over time, calibrate each clip independently and align one visible event. The overlay and report describe observable screen motion.
 
 ![Feelprint comparing controlled motion clips](docs/images/feelprint.png)
@@ -126,3 +135,5 @@ python test_feelprint.py
 python scripts/package_release.py
 python scripts/verify_release.py dist/Feelprint-0.1.0-windows-source.zip --project fixtures/controlled-project.json
 ```
+
+</details>
