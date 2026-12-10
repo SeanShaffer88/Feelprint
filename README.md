@@ -2,20 +2,30 @@
 
 Compare two clips of a game move to see how their motion differs.
 
+**On this page:** [Start here](#start-here) · [Screenshots](#screenshots) · [Guide](#help-and-reference) · [Changelog](CHANGELOG.md)
+
+## Start here
+
 The release provides source, not a ready-to-run app. Follow the Windows setup steps to compare a jump, dash, or landing.
 
 [Downloads](https://github.com/SeanShaffer88/Feelprint/releases)
 
+## Download
+
+Get the latest Windows source ZIP and SHA256 checksum from [Releases](https://github.com/SeanShaffer88/Feelprint/releases/latest). Extract it and follow the setup below. Python, FFmpeg and the sibling VideoToFrames dependency are required; the ZIP is not a standalone executable.
+
+## Screenshots
+
+![Two game clips compared in Feelprint](docs/images/feelprint.png)
+
+## Help and reference
+
 <details>
-<summary>Full guide and reference</summary>
+<summary>Usage and troubleshooting</summary>
 
 A local Windows tool for comparing one dash, jump or landing in two video clips. Select a point on the character in each clip, mark its position over time, calibrate each clip independently and align one visible event. The overlay and report describe observable screen motion.
 
 ![Feelprint comparing controlled motion clips](docs/images/feelprint.png)
-
-## Download
-
-Get the latest Windows source ZIP and SHA256 checksum from [Releases](https://github.com/SeanShaffer88/Feelprint/releases/latest). Extract it and follow the setup below. Python, FFmpeg and the sibling VideoToFrames dependency are required; the ZIP is not a standalone executable.
 
 ## Set up on Windows
 
@@ -94,6 +104,35 @@ Each non-server command writes one JSON object to stdout: `{ "ok": true, "result
 
 A project contains `schema`, `event_name`, `unit`, `reference` and `build`. Each track contains `clip` (the import result), `event` (zero-based decoded frame index), positive `pixels_per_unit`, a `landmark` label and `marks` mapping zero-based frame strings to `[x,y]` in original image pixels. Run `python test_feelprint.py` to generate `fixtures\controlled-project.json` as a complete example. Clip paths are relative to the Feelprint data directory; moving project JSON alone does not move its images. The compare CLI can operate on project metadata without opening the footage.
 
+## Limits and local files
+
+This version requires manual landmark annotation and calibration. It does not infer controls, physics, animation state, input lag, collision timing or invisible intent. Camera movement, zoom, perspective and inconsistent landmarks can invalidate comparisons. Sparse sampled path length underestimates curved paths. Timestamps come from FFprobe presentation time, normalized to the first decoded frame; variable frame rates are preserved. The report includes original relative video time, not the player's viewing clock. A video with missing or non-increasing timestamps is rejected.
+
+All copies, extracted PNGs and the working project stay in `Feelprint\data`. Cache files can be large and are retained until you deliberately remove them. Keep private footage out of shared archives. The server binds only to loopback and requires a per-run token for writes. Do not expose it through a proxy. The application has no telemetry, external assets or game integration. Verification used synthetic footage; real game footage and a visible interactive Windows session have not been verified. See [VERIFICATION.md](VERIFICATION.md) for the checks and [CHANGELOG.md](CHANGELOG.md) for changes. Local caches, generated fixtures and saved work are excluded from Git.
+
+## License
+
+[MIT](LICENSE). VideoToFrames and FFmpeg are separate dependencies with their own licenses.
+
+## Release workflow
+
+`.github/workflows/release.yml` tests and packages every main-branch push. Pushing a version tag such as `v0.1.0` also publishes the verified Windows source ZIP and `SHA256SUMS.txt`. The tag must match `VERSION`, and `release-notes/<tag>.md` must exist. Existing releases are never overwritten automatically.
+
+Maintainers: update `VERSION`, the changelog and versioned release notes; commit and push main; wait for the Release workflow to pass; then create and push the matching tag. The package includes tracked source, licenses, docs and a `BUILD-INFO.json` manifest. Local footage, fixtures, caches and development node_modules are excluded.
+
+Local packaging, after committing changes:
+
+```powershell
+python test_feelprint.py
+python scripts/package_release.py
+python scripts/verify_release.py dist/Feelprint-0.1.0-windows-source.zip --project fixtures/controlled-project.json
+```
+
+</details>
+
+<details>
+<summary>Build, tests and automation</summary>
+
 ## Verification
 
 ```powershell
@@ -109,31 +148,5 @@ node test_browser.cjs
 The Python checks generate lossless controlled clips and a variable-frame-rate clip inside `fixtures`, then invoke the real import and compare CLI. They validate extracted pixel centers, known 0.2 s alignment, independent scale normalization, a deliberate 1.8-unit travel difference, interpolated samples, repeatable JSON, and structured failure exits. `fixtures\known-report.json` is the exact controlled result.
 
 Browser verification uses project-local development dependencies installed by `npm ci --prefix .qa`. It needs a Feelprint server at port 18767 (`Feelprint.cmd --no-browser --port 18767`), plus Google Chrome at `C:\Program Files\Google\Chrome\Application\chrome.exe` (the path currently used by the test harness). It uses an isolated headless browser, uploads both fixtures, clicks marks and calibration points, aligns events, scrubs, plays, saves/restores, downloads JSON, loads the demo, checks compact layout and checks that writes require a session token. Screenshots and `browser-export.json` are under `fixtures`. Mouse-based coordinates are checked within 0.1 unit, allowing subpixel rounding; exact numerical assertions use CLI fixtures.
-
-## Limits and local files
-
-This version requires manual landmark annotation and calibration. It does not infer controls, physics, animation state, input lag, collision timing or invisible intent. Camera movement, zoom, perspective and inconsistent landmarks can invalidate comparisons. Sparse sampled path length underestimates curved paths. Timestamps come from FFprobe presentation time, normalized to the first decoded frame; variable frame rates are preserved. The report includes original relative video time, not the player's viewing clock. A video with missing or non-increasing timestamps is rejected.
-
-All copies, extracted PNGs and the working project stay in `Feelprint\data`. Cache files can be large and are retained until you deliberately remove them. Keep private footage out of shared archives. The server binds only to loopback and requires a per-run token for writes. Do not expose it through a proxy. The application has no telemetry, external assets or game integration. Verification used synthetic footage; real game footage and a visible interactive Windows session have not been verified. See [VERIFICATION.md](VERIFICATION.md) for the checks and [CHANGELOG.md](CHANGELOG.md) for changes. Local caches, generated fixtures and saved work are excluded from Git.
-
-
-## License
-
-[MIT](LICENSE). VideoToFrames and FFmpeg are separate dependencies with their own licenses.
-
-
-## Release workflow
-
-`.github/workflows/release.yml` tests and packages every main-branch push. Pushing a version tag such as `v0.1.0` also publishes the verified Windows source ZIP and `SHA256SUMS.txt`. The tag must match `VERSION`, and `release-notes/<tag>.md` must exist. Existing releases are never overwritten automatically.
-
-Maintainers: update `VERSION`, the changelog and versioned release notes; commit and push main; wait for the Release workflow to pass; then create and push the matching tag. The package includes tracked source, licenses, docs and a `BUILD-INFO.json` manifest. Local footage, fixtures, caches and development node_modules are excluded.
-
-Local packaging, after committing changes:
-
-```powershell
-python test_feelprint.py
-python scripts/package_release.py
-python scripts/verify_release.py dist/Feelprint-0.1.0-windows-source.zip --project fixtures/controlled-project.json
-```
 
 </details>
