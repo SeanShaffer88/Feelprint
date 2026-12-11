@@ -6,13 +6,13 @@ Compare two clips of a game move to see how their motion differs.
 
 ## Start here
 
-The release provides source, not a ready-to-run app. Follow the Windows setup steps to compare a jump, dash, or landing.
+The release gives a Windows installer, a portable ZIP, and a source ZIP. Follow the Windows setup steps to compare a jump, dash, or landing.
 
 [Downloads](https://github.com/SeanShaffer88/Feelprint/releases)
 
 ## Download
 
-Get the latest Windows source ZIP and SHA256 checksum from [Releases](https://github.com/SeanShaffer88/Feelprint/releases/latest). Extract it and follow the setup below. The ZIP is one self-contained source package. Python and FFmpeg must be installed on the PC at run time. The ZIP is not a standalone executable.
+Get `Feelprint-Setup-<version>.exe` or `Feelprint-<version>-portable.zip` from [Releases](https://github.com/SeanShaffer88/Feelprint/releases/latest). The installer adds Start Menu shortcuts and an optional desktop shortcut. The portable ZIP runs from its folder after you extract it. A source ZIP is also present. `SHA256SUMS.txt` lists the checksum of each file. Python and FFmpeg must be installed on the PC at run time. No release file bundles them.
 
 ## Screenshots
 
@@ -102,7 +102,7 @@ All copies, extracted PNGs and the working project stay in `Feelprint\data`. Cac
 
 ## Release workflow
 
-`.github/workflows/release.yml` tests and packages every main-branch push. Pushing a version tag such as `v0.1.0` also publishes the verified Windows source ZIP and `SHA256SUMS.txt`. The tag must match `VERSION`, and `release-notes/<tag>.md` must exist. Existing releases are never overwritten automatically.
+`.github/workflows/release.yml` tests and packages every main-branch push. Pushing a version tag such as `v0.2.1` also publishes the verified installer, the portable ZIP, the source ZIP, and `SHA256SUMS.txt`. The tag must match `VERSION`, and `release-notes/<tag>.md` must exist. Existing releases are never overwritten automatically.
 
 Maintainers: update `VERSION`, the changelog and versioned release notes; commit and push main; wait for the Release workflow to pass; then create and push the matching tag. The package includes tracked source, licenses, docs and a `BUILD-INFO.json` manifest. Local footage, fixtures, caches and development node_modules are excluded.
 
@@ -111,7 +111,8 @@ Local packaging, after committing changes:
 ```powershell
 python test_feelprint.py
 python scripts/package_release.py
-python scripts/verify_release.py dist/Feelprint-0.2.0-windows-source.zip --project fixtures/controlled-project.json
+python scripts/verify_release.py dist/Feelprint-0.2.1-windows-source.zip --project fixtures/controlled-project.json
+python scripts/verify_release.py dist/Feelprint-0.2.1-portable.zip --project fixtures/controlled-project.json
 ```
 
 </details>
@@ -136,3 +137,4 @@ The Python checks generate lossless controlled clips and a variable-frame-rate c
 Browser verification uses project-local development dependencies installed by `npm ci --prefix .qa`. It needs a Feelprint server at port 18767 (`Feelprint.cmd --no-browser --port 18767`), plus Google Chrome at `C:\Program Files\Google\Chrome\Application\chrome.exe` (the path currently used by the test harness). It uses an isolated headless browser, uploads both fixtures, clicks marks and calibration points, aligns events, scrubs, plays, saves/restores, downloads JSON, loads the demo, checks compact layout and checks that writes require a session token. Screenshots and `browser-export.json` are under `fixtures`. Mouse-based coordinates are checked within 0.1 unit, allowing subpixel rounding; exact numerical assertions use CLI fixtures.
 
 </details>
+

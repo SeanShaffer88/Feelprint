@@ -66,11 +66,34 @@ jobs:
           $zip = (Get-ChildItem dist/Feelprint-*-windows-source.zip).FullName
           python scripts/verify_release.py $zip --project fixtures/controlled-project.json
           if ($LASTEXITCODE -ne 0) { throw 'Archive verification failed' }
+          $portable = (Get-ChildItem dist/Feelprint-*-portable.zip).FullName
+          python scripts/verify_release.py $portable --project fixtures/controlled-project.json
+          if ($LASTEXITCODE -ne 0) { throw 'Portable archive verification failed' }
+      - name: Build installer with Inno Setup
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+          if (-not $iscc -and (Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe')) { $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' }
+          if (-not $iscc) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
+            $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          }
+          $stage = Join-Path $PWD 'build\installer-stage'
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          Expand-Archive -Path (Get-ChildItem dist/Feelprint-*-portable.zip).FullName -DestinationPath $stage -Force
+          & $iscc "/DAppVersion=$version" "/DStageDir=$stage\Feelprint" "/O$PWD\dist" packaging\Feelprint.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
+          $setup = Get-ChildItem dist/Feelprint-Setup-*.exe
+          if (-not $setup) { throw 'Installer output missing' }
+          $sum = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash.ToLower()
+          "$sum  $($setup.Name)" >> dist\SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: release-assets
           path: |
             Feelprint/dist/*.zip
+            Feelprint/dist/*.exe
             Feelprint/dist/SHA256SUMS.txt
           if-no-files-found: error
 
@@ -98,4 +121,4 @@ jobs:
             echo 'Release already exists; refusing to overwrite published assets.' >&2
             exit 1
           fi
-          gh release create "$RELEASE_TAG" dist/*.zip dist/SHA256SUMS.txt --verify-tag --title "Feelprint $RELEASE_TAG" --notes-file "release-notes/$RELEASE_TAG.md" --latest
+          gh release create "$RELEASE_TAG" dist/*.zip dist/*.exe dist/SHA256SUMS.txt --verify-tag --title "Feelprint $RELEASE_TAG" --notes-file "release-notes/$RELEASE_TAG.md" --latest

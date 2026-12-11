@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1
+
+- Added a Windows installer, `Feelprint-Setup-0.2.1.exe`. It installs Feelprint for one user. It adds Start Menu shortcuts and an optional desktop shortcut.
+- Added a portable ZIP, `Feelprint-0.2.1-portable.zip`. Extract it and run `Feelprint.cmd`. It needs no install step.
+- The release workflow builds the installer and the portable ZIP. It checks the portable ZIP like the source ZIP. `SHA256SUMS.txt` lists one checksum per release file.
+- Python and FFmpeg stay as run-time needs. No file in this release bundles them.
+
 ## 0.2.0
 
 - Removed the sibling VideoToFrames checkout. Feelprint now calls FFmpeg directly to extract frames.
