@@ -40,6 +40,28 @@ def fixtures():
     return project
 
 
+class RuntimeSelectionTests(unittest.TestCase):
+    def test_explicit_path_wins_and_incomplete_bundles_do_not_win(self):
+        from tempfile import TemporaryDirectory
+        import os
+        with TemporaryDirectory() as path:
+            root = Path(path)
+            name = 'ffmpeg.exe' if os.name == 'nt' else 'ffmpeg'
+            packaged = root / 'tools' / 'ffmpeg' / name
+            packaged.parent.mkdir(parents=True)
+            packaged.touch()
+            legacy = root / 'legacy' / name
+            external = root / 'path' / name
+            external.parent.mkdir()
+            external.touch()
+            fp.probe_for(external).touch()
+            lookup = lambda _: str(external)
+            self.assertEqual(fp.select_ffmpeg(root, None, legacy, lookup), external)
+            fp.probe_for(packaged).touch()
+            self.assertEqual(fp.select_ffmpeg(root, None, legacy, lookup), packaged)
+            self.assertEqual(fp.select_ffmpeg(root, str(legacy), legacy, lookup), legacy)
+
+
 class ControlledChecks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

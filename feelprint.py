@@ -17,8 +17,33 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / 'data'
-FFMPEG = Path(os.environ.get('FEELPRINT_FFMPEG', r'C:\FFmpeg\bin\ffmpeg.exe'))
-PROBE = FFMPEG.with_name('ffprobe.exe' if FFMPEG.name.lower().endswith('.exe') else 'ffprobe')
+
+
+def probe_for(executable):
+    return executable.with_name('ffprobe.exe' if executable.suffix.lower() == '.exe' else 'ffprobe')
+
+
+def select_ffmpeg(root, override, legacy, path_lookup):
+    # An explicit choice must report its own errors, not silently use a different build.
+    if override is not None:
+        return Path(override)
+    filename = 'ffmpeg.exe' if os.name == 'nt' else 'ffmpeg'
+    packaged = root / 'tools' / 'ffmpeg' / filename
+    if packaged.is_file() and probe_for(packaged).is_file():
+        return packaged
+    if legacy.is_file() and probe_for(legacy).is_file():
+        return legacy
+    found = path_lookup(filename)
+    if found:
+        path = Path(found)
+        if path.is_file() and probe_for(path).is_file():
+            return path
+    return legacy
+
+
+FFMPEG = select_ffmpeg(ROOT, os.environ.get('FEELPRINT_FFMPEG'),
+                       Path(r'C:\FFmpeg\bin\ffmpeg.exe'), shutil.which)
+PROBE = probe_for(FFMPEG)
 
 
 def run(args):

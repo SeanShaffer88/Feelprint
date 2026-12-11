@@ -48,7 +48,7 @@ $env:FEELPRINT_FFMPEG = "D:\Tools\ffmpeg\bin\ffmpeg.exe"
 .\Feelprint.cmd
 ```
 
-`ffprobe.exe` must be beside `ffmpeg.exe`. Nothing is downloaded by the application and no footage is uploaded.
+`ffprobe.exe` must be beside `ffmpeg.exe`. You can place a complete FFmpeg build in the tools/ffmpeg folder beside Feelprint, including its DLLs and license. An explicit path takes priority. Nothing is downloaded by the application and no footage is uploaded.
 
 ## Run
 
