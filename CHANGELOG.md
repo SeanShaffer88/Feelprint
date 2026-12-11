@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Removed the sibling VideoToFrames checkout. Feelprint now calls FFmpeg directly to extract frames.
+- Removed the Windows PowerShell run-time need. Python and FFmpeg are the only run-time needs.
+- The release workflow no longer checks out a second repository. The source ZIP stays one self-contained package.
+
 ## 0.1.0
 
 - Added a tag-driven release workflow, versioned source ZIP, checksums and archive verification.

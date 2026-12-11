@@ -12,7 +12,7 @@ The release provides source, not a ready-to-run app. Follow the Windows setup st
 
 ## Download
 
-Get the latest Windows source ZIP and SHA256 checksum from [Releases](https://github.com/SeanShaffer88/Feelprint/releases/latest). Extract it and follow the setup below. Python, FFmpeg and the sibling VideoToFrames dependency are required; the ZIP is not a standalone executable.
+Get the latest Windows source ZIP and SHA256 checksum from [Releases](https://github.com/SeanShaffer88/Feelprint/releases/latest). Extract it and follow the setup below. The ZIP is one self-contained source package. Python and FFmpeg must be installed on the PC at run time. The ZIP is not a standalone executable.
 
 ## Screenshots
 
@@ -33,26 +33,12 @@ Requirements:
 
 - Python 3.10 or newer. The application uses only the Python standard library.
 - FFmpeg 6 or newer, with ffprobe.exe in the same directory.
-- Windows PowerShell 5.1 or newer.
-- [VideoToFrames](https://github.com/SeanShaffer88/VideoToFrames), checked out beside Feelprint.
 
-Clone both repositories into the same parent folder:
+Clone the repository and enter it:
 
 ```powershell
 git clone https://github.com/SeanShaffer88/Feelprint.git
-git clone https://github.com/SeanShaffer88/VideoToFrames.git
 cd Feelprint
-```
-
-Expected layout:
-
-```text
-YourProjects/
-  Feelprint/
-    Feelprint.cmd
-    feelprint.py
-  VideoToFrames/
-    VideoToFrames.ps1
 ```
 
 Feelprint defaults to `C:\FFmpeg\bin\ffmpeg.exe`. If FFmpeg is elsewhere, set its executable path in the current PowerShell session before starting:
@@ -75,9 +61,9 @@ $env:FEELPRINT_PYTHON = "D:\Python\python.exe"
 .\Feelprint.cmd
 ```
 
-These variables affect the current process and its children. No global settings or packages are changed. VideoToFrames is called with a process-only PowerShell execution-policy override; the saved execution policy is unchanged.
+These variables affect the current process and its children. No global settings or packages are changed.
 
-The existing `..\VideoToFrames\VideoToFrames.ps1 -Video ... -Format png -FFmpegPath ... -Json` interface is reused without changes. Canonical upstream: https://github.com/SeanShaffer88/VideoToFrames. Extraction operates on a Feelprint-owned copy, not beside the original footage.
+Feelprint calls FFmpeg directly to extract PNG frames. Extraction operates on a Feelprint-owned copy, not beside the original footage.
 
 ## First comparison
 
@@ -112,7 +98,7 @@ All copies, extracted PNGs and the working project stay in `Feelprint\data`. Cac
 
 ## License
 
-[MIT](LICENSE). VideoToFrames and FFmpeg are separate dependencies with their own licenses.
+[MIT](LICENSE). FFmpeg is a separate dependency with its own license.
 
 ## Release workflow
 
@@ -125,7 +111,7 @@ Local packaging, after committing changes:
 ```powershell
 python test_feelprint.py
 python scripts/package_release.py
-python scripts/verify_release.py dist/Feelprint-0.1.0-windows-source.zip --project fixtures/controlled-project.json
+python scripts/verify_release.py dist/Feelprint-0.2.0-windows-source.zip --project fixtures/controlled-project.json
 ```
 
 </details>

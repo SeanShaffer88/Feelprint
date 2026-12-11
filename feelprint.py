@@ -18,8 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / 'data'
 FFMPEG = Path(os.environ.get('FEELPRINT_FFMPEG', r'C:\FFmpeg\bin\ffmpeg.exe'))
-PROBE = FFMPEG.with_name('ffprobe.exe')
-EXTRACTOR = ROOT.parent / 'VideoToFrames' / 'VideoToFrames.ps1'
+PROBE = FFMPEG.with_name('ffprobe.exe' if FFMPEG.name.lower().endswith('.exe') else 'ffprobe')
 
 
 def run(args):
@@ -27,6 +26,24 @@ def run(args):
     if p.returncode:
         raise ValueError(p.stderr.strip() or p.stdout.strip() or 'Command failed')
     return p.stdout
+
+
+def extract_frames(staged, dest):
+    """Decode every frame of the staged clip to PNG files with FFmpeg.
+
+    Returns the same result shape the former VideoToFrames JSON interface
+    emitted: ok, folder and frames. Frame files are named frame_%09d.png,
+    numbered from 1, in presentation order.
+    """
+    folder = dest / 'frames'
+    if folder.exists():
+        shutil.rmtree(folder)
+    folder.mkdir(parents=True)
+    run([FFMPEG, '-hide_banner', '-nostdin', '-v', 'error', '-xerror', '-y', '-i', staged, '-map', '0:V:0', '-fps_mode', 'passthrough', '-start_number', '1', folder / 'frame_%09d.png'])
+    count = sum(1 for _ in folder.glob('frame_*.png'))
+    if not count:
+        raise ValueError('FFmpeg extracted no frames from the clip.')
+    return {'ok': True, 'video': str(staged), 'folder': str(folder), 'frames': count, 'format': 'png'}
 
 
 def write_json(path, value):
@@ -47,8 +64,8 @@ def import_clip(source):
         raise ValueError('Clip exceeds the 100 MiB limit.')
     if not source.is_file():
         raise ValueError('Choose a local video file.')
-    if not EXTRACTOR.is_file():
-        raise ValueError('VideoToFrames.ps1 is required beside Feelprint. See README.')
+    if not FFMPEG.is_file() or not PROBE.is_file():
+        raise ValueError('FFmpeg and FFprobe are required. Set FEELPRINT_FFMPEG to the ffmpeg executable path. See README.')
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
     dest = DATA / digest
     if (dest / 'clip.json').exists():
@@ -66,7 +83,7 @@ def import_clip(source):
     dest.mkdir(parents=True, exist_ok=True)
     staged = dest / ('source' + source.suffix)
     shutil.copyfile(source, staged)
-    result = json.loads(run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', EXTRACTOR, '-Video', staged, '-FFmpegPath', FFMPEG, '-Json']))
+    result = extract_frames(staged, dest)
     if not result['ok']:
         raise ValueError(result['error'])
     if result['frames'] != len(times):

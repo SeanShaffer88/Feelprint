@@ -24,7 +24,7 @@ def main():
     output = ROOT/args.output
     output.mkdir(parents=True, exist_ok=True)
     archive = output/f'Feelprint-{version}-windows-source.zip'
-    manifest = {'version': version, 'commit': git('rev-parse', 'HEAD'), 'platform': 'Windows', 'architecture': 'architecture-independent Python source; no bundled interpreter or native binaries', 'requirements': ['Python >=3.10', 'FFmpeg/FFprobe >=6', 'Windows PowerShell >=5.1', 'sibling VideoToFrames >=1.0.0'], 'files': {p: hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in files}}
+    manifest = {'version': version, 'commit': git('rev-parse', 'HEAD'), 'platform': 'Windows', 'architecture': 'architecture-independent Python source; no bundled interpreter or native binaries', 'requirements': ['Python >=3.10', 'FFmpeg/FFprobe >=6'], 'files': {p: hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in files}}
     with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED) as z:
         for p in files:
             info = zipfile.ZipInfo('Feelprint/'+p)
